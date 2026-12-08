@@ -32,7 +32,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveN
 /* ============ i18n ============ */
 const UI = {
   fr: {
-    home: "Accueil", cours: "Cours", qcm: "QCM", questions: "Questions", jeux: "Jeux", examen: "Examen", progres: "Progrès",
+    home: "Accueil", cours: "Cours", qcm: "QCM", questions: "Questions", jeux: "Jeux", examen: "Examen", progres: "Bilan",
     brandSub: "Intro à la gestion et au management",
     heroEy: "L1 Éco-Gestion · Paulin Makita · examen final",
     heroT: "Tout le cours,<br>prêt pour l'examen",
@@ -43,7 +43,7 @@ const UI = {
     mastered: "QCM maîtrisés", openKnown: "questions sues", bestExam: "meilleure note", cardsKnown: "cartes sues",
     chapters: "Les chapitres", chapter: "Chapitre", progress: "Progression",
     lastMin: "Révision de dernière minute", lastMinP: "Lis l'essentiel de chaque chapitre, puis fais un QCM sur tes erreurs.",
-    essential: "L'essentiel à retenir", toc: "Dans ce chapitre", read: "Lu", markRead: "Marquer comme lu",
+    essential: "L'essentiel à retenir", plainT: "En clair, avec un exemple", toc: "Dans ce chapitre", read: "Lu", markRead: "Marquer comme lu",
     practice: "S'entraîner sur ce chapitre", qcmOf: "QCM", openOf: "Questions", cardsOf: "Cartes",
     qcmT: "QCM d'entraînement", qcmP: "Choisis les chapitres et le mode. Chaque réponse est corrigée tout de suite, avec l'explication.",
     allCh: "Tous", modeT: "Mode", m_all: "Toutes les questions", m_new: "Pas encore maîtrisées", m_err: "Mes erreurs", m_td: "Questions du TD",
@@ -78,7 +78,7 @@ const UI = {
     yes: "Oui", no: "Non", theme: "Thème", lang: "Langue",
   },
   ru: {
-    home: "Главная", cours: "Теория", qcm: "QCM", questions: "Вопросы", jeux: "Игры", examen: "Экзамен", progres: "Прогресс",
+    home: "Главная", cours: "Теория", qcm: "QCM", questions: "Вопросы", jeux: "Игры", examen: "Экзамен", progres: "Что повторить",
     brandSub: "Введение в управление и менеджмент",
     heroEy: "L1 Éco-Gestion · Паулен Макита · итоговый экзамен",
     heroT: "Весь курс,<br>готовый к экзамену",
@@ -89,7 +89,7 @@ const UI = {
     mastered: "QCM освоено", openKnown: "вопросов знаю", bestExam: "лучшая оценка", cardsKnown: "карточек знаю",
     chapters: "Главы", chapter: "Глава", progress: "Прогресс",
     lastMin: "Повторение в последний момент", lastMinP: "Прочитай «главное» по каждой главе, потом пройди QCM по своим ошибкам.",
-    essential: "Главное запомнить", toc: "В этой главе", read: "Прочитано", markRead: "Отметить прочитанным",
+    essential: "Главное запомнить", plainT: "Простыми словами, на примере", toc: "В этой главе", read: "Прочитано", markRead: "Отметить прочитанным",
     practice: "Тренировка по этой главе", qcmOf: "QCM", openOf: "Вопросы", cardsOf: "Карточки",
     qcmT: "Тренировочные QCM", qcmP: "Выбери главы и режим. Каждый ответ сразу проверяется, с объяснением.",
     allCh: "Все", modeT: "Режим", m_all: "Все вопросы", m_new: "Ещё не освоенные", m_err: "Мои ошибки", m_td: "Вопросы из TD",
@@ -239,6 +239,7 @@ function viewHome() {
     <div class="stat"><b>${all.kk}<small>/${all.nk}</small></b><span>${t("cardsKnown")}</span></div>
     <div class="stat"><b>${be === null ? "–" : fmtNote(be)}<small>/20</small></b><span>${t("bestExam")}</span></div>
   </section>
+  ${homeBilan()}
   <h2 class="sec-h">${t("chapters")}</h2>
   <section class="ch-grid">
     ${CH.map((c, i) => { const st = chStats(c.id); return `
@@ -257,7 +258,7 @@ function viewHome() {
 }
 
 /* ============ COURS ============ */
-function viewCours(cid) {
+function viewCours(cid, jump) {
   const c = cid && chById(cid);
   if (!c) {
     render(`<header class="page-h"><p class="eyebrow">${t("cours")}</p><h1>${t("chapters")}</h1></header>
@@ -292,6 +293,7 @@ function viewCours(cid) {
       </div>
     </aside>
     <article class="prose">
+      ${c.plain ? `<div class="plain"><h2>${t("plainT")}</h2>${c.plain[S.lang] || c.plain.fr}</div>` : ""}
       <div class="essential"><h2>${t("essential")}</h2><ul>${(c.key[S.lang] || c.key.fr).map(k => `<li>${k}</li>`).join("")}</ul></div>
       ${sec.map((s, i) => `<section id="s${i}" class="sec"><h2><span class="sec-n">${c.n}.${i + 1}</span>${esc(s[0])}</h2>${s[1]}</section>`).join("")}
       <div class="ch-end">
@@ -303,6 +305,7 @@ function viewCours(cid) {
   </div>`);
   $$("[data-jump]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); const el = document.getElementById(a.dataset.jump); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   $("[data-act=read]").addEventListener("click", () => { S.read[c.id] = S.read[c.id] ? 0 : 1; save(); rerender(); });
+  if (jump) setTimeout(() => { const el = document.getElementById(jump); if (el) { el.scrollIntoView({ block: "start" }); el.classList.add("flash-sec"); } }, 30);
 }
 
 /* ============ QCM ============ */
@@ -317,7 +320,7 @@ function poolFor(sel) {
 function defaultSel() { return { ch: CH.map(c => c.id), mode: "all", n: 20 }; }
 function viewQcm(a, b) {
   if (a === "run" && RUN) return renderRun();
-  if (a === "err") { S.sel = Object.assign(defaultSel(), { mode: "err", n: 0 }); return startRun(); }
+  if (a === "err") { S.sel = Object.assign(defaultSel(), { mode: "err", n: 0 }, b && chById(b) ? { ch: [b] } : {}); return startRun(); }
   if (a === "ch" && b && chById(b)) { S.sel = Object.assign(defaultSel(), { ch: [b], mode: "all", n: 0 }); return startRun(); }
   const sel = S.sel && Array.isArray(S.sel.ch) ? S.sel : (S.sel = defaultSel());
   const pool = poolFor(sel);
@@ -726,16 +729,139 @@ function renderExamCorr() {
   $("[data-new]").onclick = () => { S.cur = null; saveNow(); rerender(); };
 }
 
-/* ============ PROGRESS ============ */
+/* ============ BILAN (what is learned, what to review) ============ */
+const BUI = {
+  fr: {
+    bT: "Bilan : que réviser ?", bP: "Ici tu vois, chapitre par chapitre et thème par thème, ce que tu sais déjà et ce qu'il faut revoir. Tout se met à jour à chaque réponse.",
+    sum0: "Tu n'as encore répondu à aucune question. Commence par un chapitre : lis « L'essentiel », puis fais son QCM. Le bilan apparaîtra ici.",
+    sumMaster: "maîtrisés", sumAcc: "de bonnes réponses", sumSeen: "questions déjà travaillées",
+    plan: "Ton plan, dans l'ordre", planEmpty: "Tout est maîtrisé. Fais un examen blanc pour vérifier que tout tient en conditions réelles.",
+    pStart: "Commence le chapitre {n} ({t}) : lis « L'essentiel » (5 min), puis fais son QCM.",
+    pTheme: "Revois le thème « {s} » (chapitre {n}) : {e} erreur(s). Relis cette partie du cours, puis refais tes erreurs.",
+    pErr: "Refais tes {e} questions ratées : c'est le moyen le plus rapide de gagner des points.",
+    pOpen: "Reprends les {e} questions de cours marquées « à revoir ».",
+    pExam: "Fais un examen blanc rapide (25 min) pour te tester en conditions réelles.",
+    lv0: "Pas commencé", lv1: "À revoir en priorité", lv2: "En cours", lv3: "Bien", lv4: "Maîtrisé",
+    ad0: "Tu n'as pas encore travaillé ce chapitre. Lis « L'essentiel », puis lance son QCM.",
+    ad1: "Tu te trompes souvent ici ({a} % de bonnes réponses). Relis le cours sur les thèmes en rouge, puis refais tes erreurs.",
+    ad2: "La base est là, mais {r} questions n'ont jamais été vues. Continue le QCM de ce chapitre.",
+    ad3: "C'est solide. Refais seulement tes erreurs et une ou deux questions de cours.",
+    ad4: "Chapitre maîtrisé. Passe aux chapitres plus faibles.",
+    themes: "Thèmes du chapitre", seen: "vues", ok: "justes", errs: "erreurs", reread: "Relire",
+    tNo: "pas encore travaillé", tBad: "à revoir", tMid: "moyen", tGood: "acquis",
+    redo: "Refaire mes erreurs", chQcm: "QCM du chapitre", openRev: "Questions à revoir",
+    remember: "Ce que tu as raté : la bonne réponse à retenir", more: "et {n} autres…",
+    exams: "Examens blancs", trend: "Dernière note", accLbl: "bonnes réponses",
+  },
+  ru: {
+    bT: "Что повторить?", bP: "Здесь видно по каждой главе и каждой теме, что ты уже знаешь и что нужно повторить. Всё обновляется после каждого ответа.",
+    sum0: "Ты ещё не ответил(а) ни на один вопрос. Начни с любой главы: прочитай «Главное», потом пройди её QCM. Тогда здесь появится оценка.",
+    sumMaster: "освоено", sumAcc: "правильных ответов", sumSeen: "вопросов уже пройдено",
+    plan: "Твой план по порядку", planEmpty: "Всё освоено. Пройди пробный экзамен, чтобы проверить себя в реальных условиях.",
+    pStart: "Начни главу {n} ({t}): прочитай «Главное» (5 минут), потом пройди её QCM.",
+    pTheme: "Повтори тему «{s}» (глава {n}): ошибок — {e}. Перечитай эту часть теории и перепройди ошибки.",
+    pErr: "Перепройди {e} вопросов с ошибками: так быстрее всего набрать баллы.",
+    pOpen: "Вернись к {e} вопросам по теории с пометкой «повторить».",
+    pExam: "Пройди быстрый пробный экзамен (25 минут), чтобы проверить себя.",
+    lv0: "Не начато", lv1: "Повторить в первую очередь", lv2: "В процессе", lv3: "Хорошо", lv4: "Освоено",
+    ad0: "Эту главу ты ещё не проходил(а). Прочитай «Главное» и запусти её QCM.",
+    ad1: "Здесь много ошибок ({a}% правильных). Перечитай теорию по красным темам и перепройди ошибки.",
+    ad2: "Основа есть, но {r} вопросов ещё не пройдено. Продолжай QCM этой главы.",
+    ad3: "Хорошо знаешь. Перепройди только ошибки и пару вопросов по теории.",
+    ad4: "Глава освоена. Переходи к более слабым главам.",
+    themes: "Темы главы", seen: "пройдено", ok: "верно", errs: "ошибок", reread: "Перечитать",
+    tNo: "ещё не начато", tBad: "повторить", tMid: "средне", tGood: "усвоено",
+    redo: "Перепройти ошибки", chQcm: "QCM главы", openRev: "Вопросы «повторить»",
+    remember: "Где была ошибка: правильный ответ, который надо запомнить", more: "и ещё {n}…",
+    exams: "Пробные экзамены", trend: "Последняя оценка", accLbl: "правильных",
+  }
+};
+const bt = (k, v) => { let s = (BUI[S.lang] && BUI[S.lang][k]) || BUI.fr[k] || k; if (v) Object.keys(v).forEach(x => { s = s.split("{" + x + "}").join(v[x]); }); return s; };
+
+/* map each question to the course section (theme) it talks about, by shared vocabulary */
+const STOPW = new Set("dans pour avec entre leurs cette celui celle sont elles entreprise entreprises quelle quelles quels lequel laquelle selon moins toute toutes etre avoir faire aussi chaque comme alors leur nous vous doit peuvent permet consiste depuis toujours plusieurs ensemble partie autres notre votre their apres avant encore".split(" "));
+const normT = s => String(s).replace(/<[^>]+>/g, " ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const wordsOf = s => normT(s).split(/[^a-z0-9]+/).filter(w => w.length >= 5 && !STOPW.has(w));
+CH.forEach(c => {
+  c._sw = c.sec.fr.map(s => ({ all: new Set(wordsOf(s[0] + " " + s[1])), head: new Set(wordsOf(s[0])) }));
+});
+function topicOf(x) {
+  if (x._t != null) return x._t;
+  const c = chById(x.c); if (!c || !c._sw.length) return (x._t = 0);
+  const ws = wordsOf(x.fr[0] + " " + (Array.isArray(x.fr[1]) ? x.fr[1].join(" ") : "") + " " + x.fr[2]);
+  let best = 0, bs = -1;
+  c._sw.forEach((sw, i) => {
+    let sc = 0;
+    ws.forEach(w => { if (sw.all.has(w)) { const df = c._sw.filter(z => z.all.has(w)).length; sc += 1 / df + (sw.head.has(w) ? 1.5 : 0); } });
+    if (sc > bs) { bs = sc; best = i; }
+  });
+  return (x._t = best);
+}
+function chLevel(st) {
+  if (!st.seen) return 0;
+  const acc = st.m / st.seen;
+  if (st.m / st.nq >= .8) return 4;
+  if (acc < .5) return 1;
+  if (st.m / st.nq >= .5 && acc >= .7) return 3;
+  return 2;
+}
+const LV_COL = ["var(--muted)", "var(--bad)", "var(--gold)", "var(--teal)", "var(--ok)"];
+function chBilan(c) {
+  const qs = QS.filter(q => q.c === c.id), seenQ = qs.filter(q => S.q[q.id]);
+  const st = { nq: qs.length, seen: seenQ.length, m: qs.filter(isMastered).length, e: qs.filter(isError).length };
+  st.acc = st.seen ? Math.round(100 * st.m / st.seen) : 0;
+  st.lv = chLevel(st);
+  st.themes = c.sec.fr.map((s, i) => {
+    const tq = qs.filter(q => topicOf(q) === i);
+    const sn = tq.filter(q => S.q[q.id]).length, ok = tq.filter(isMastered).length, er = tq.filter(isError).length;
+    let lvl = "no"; if (sn) lvl = er / sn > .4 ? "bad" : ok / sn >= .8 ? "good" : "mid";
+    return { i, n: tq.length, sn, ok, er, lvl, name: (c.sec[S.lang] || c.sec.fr)[i][0] };
+  });
+  st.errQ = qs.filter(isError);
+  st.openRev = OPEN.filter(o => o.c === c.id && S.o[o.id] && S.o[o.id].s === 0).length;
+  st.prio = st.lv === 1 ? 0 : st.lv === 0 ? 1 : st.lv === 2 ? 2 : st.lv === 3 ? 3 : 4;
+  return st;
+}
 function viewProg() {
-  const all = chStats(null);
-  render(`<header class="page-h"><p class="eyebrow">${t("progres")}</p><h1>${t("progT")}</h1><p class="lead">${t("progP")}</p></header>
-  <section class="prog">${CH.map(c => { const s = chStats(c.id); return `<div class="prow" style="--cc:${c.col}"><span class="ch-num sm">${c.n.padStart(2, "0")}</span><span class="pt">${esc(L(c).t)}</span>
-    <span class="pbars"><span class="pb"><i style="width:${s.pct}%"></i></span><small>QCM ${s.m}/${s.nq}${s.e ? ` · <a href="#/qcm/ch/${c.id}">${s.e} ✕</a>` : ""}</small></span>
-    <span class="pbars"><span class="pb"><i style="width:${s.no ? 100 * s.ok / s.no : 0}%"></i></span><small>${t("openOf")} ${s.ok}/${s.no}</small></span></div>`; }).join("")}
-    <div class="prow tot"><span></span><span class="pt"><b>Total</b></span><span class="pbars"><span class="pb"><i style="width:${all.pct}%"></i></span><small>QCM ${all.m}/${all.nq}</small></span><span class="pbars"><span class="pb"><i style="width:${all.no ? 100 * all.ok / all.no : 0}%"></i></span><small>${all.ok}/${all.no}</small></span></div>
+  const rows = CH.map(c => ({ c, st: chBilan(c) }));
+  const allSeen = rows.reduce((n, r) => n + r.st.seen, 0), allM = rows.reduce((n, r) => n + r.st.m, 0), allE = rows.reduce((n, r) => n + r.st.e, 0);
+  const acc = allSeen ? Math.round(100 * allM / allSeen) : 0, pct = Math.round(100 * allM / QS.length);
+  /* plan */
+  const plan = [];
+  const weakTheme = [];
+  rows.forEach(r => r.st.themes.forEach(th => { if (th.er) weakTheme.push({ c: r.c, th }); }));
+  weakTheme.sort((a, b) => b.th.er - a.th.er);
+  weakTheme.slice(0, 2).forEach(w => plan.push({ txt: bt("pTheme", { s: w.th.name, n: w.c.n, e: w.th.er }), href: `#/cours/${w.c.id}/s${w.th.i}`, href2: `#/qcm/err/${w.c.id}` }));
+  const notStarted = rows.filter(r => !r.st.seen);
+  notStarted.slice(0, 2).forEach(r => plan.push({ txt: bt("pStart", { n: r.c.n, t: L(r.c).t }), href: `#/cours/${r.c.id}`, lab: t("cours"), href2: `#/qcm/ch/${r.c.id}` }));
+  if (allE) plan.push({ txt: bt("pErr", { e: allE }), href2: "#/qcm/err" });
+  const openRev = OPEN.filter(o => S.o[o.id] && S.o[o.id].s === 0).length;
+  if (openRev) plan.push({ txt: bt("pOpen", { e: openRev }), href2: "#/questions" });
+  if (!S.ex.length && allSeen > 30) plan.push({ txt: bt("pExam"), href2: "#/examen" });
+  const ordered = rows.slice().sort((a, b) => a.st.prio - b.st.prio || a.st.acc - b.st.acc);
+  render(`<header class="page-h"><p class="eyebrow">${t("progres")}</p><h1>${bt("bT")}</h1><p class="lead">${bt("bP")}</p></header>
+  <section class="bil-sum panel">
+    ${allSeen ? `<div class="bs-n"><b>${pct}%</b><span>${allM}/${QS.length} QCM ${bt("sumMaster")}</span></div>
+    <div class="bs-n"><b>${acc}%</b><span>${bt("sumAcc")}</span></div>
+    <div class="bs-n"><b>${allSeen}</b><span>${bt("sumSeen")}</span></div>
+    ${S.ex.length ? `<div class="bs-n"><b>${fmtNote(S.ex[S.ex.length - 1].note)}<small>/20</small></b><span>${bt("trend")}</span></div>` : ""}` : `<p>${bt("sum0")}</p>`}
   </section>
-  <h2 class="sec-h">${t("history")}</h2>${histHTML()}
+  <h2 class="sec-h">${bt("plan")}</h2>
+  ${plan.length ? `<ol class="plan">${plan.slice(0, 5).map(p => `<li><span>${esc(p.txt)}</span><span class="plan-a">${p.href ? `<a class="btn sm" href="${p.href}">${p.lab || bt("reread")}</a>` : ""}${p.href2 ? `<a class="btn sm primary" href="${p.href2}">${t("start")}</a>` : ""}</span></li>`).join("")}</ol>` : `<p class="muted">${bt("planEmpty")}</p>`}
+  <h2 class="sec-h">${t("chapters")}</h2>
+  <section class="bil-list">${ordered.map(({ c, st }) => `
+    <article class="bil" style="--cc:${c.col};--lv:${LV_COL[st.lv]}">
+      <header class="bil-h"><span class="ch-num sm">${c.n.padStart(2, "0")}</span><b>${esc(L(c).t)}</b><span class="lvl">${bt("lv" + st.lv)}</span></header>
+      <div class="bil-bars"><div><span class="pb"><i style="width:${Math.round(100 * st.m / st.nq)}%"></i></span><small>QCM ${st.m}/${st.nq} ${bt("sumMaster")}</small></div>
+        <div><span class="pb"><i style="width:${st.acc}%;background:var(--lv)"></i></span><small>${st.seen ? st.acc + " % " + bt("accLbl") : "–"}</small></div></div>
+      <p class="advice">${bt("ad" + st.lv, { a: st.acc, r: st.nq - st.seen })}</p>
+      <details ${st.lv === 1 ? "open" : ""}><summary>${bt("themes")}</summary>
+        <ul class="themes">${st.themes.map(th => `<li class="th-${th.lvl}"><i class="dot"></i><a href="#/cours/${c.id}/s${th.i}">${esc(th.name)}</a><small>${th.sn ? `${th.ok}/${th.sn} ${bt("ok")}${th.er ? ` · ${th.er} ${bt("errs")}` : ""}` : bt("tNo")}</small></li>`).join("")}</ul>
+      </details>
+      ${st.errQ.length ? `<details><summary>${bt("remember")} (${st.errQ.length})</summary><ul class="remember">${st.errQ.slice(0, 6).map(q => { const d = qBlock(q); const g = goodSet(q); return `<li><b>${esc(d[0])}</b><span>→ ${esc(g.map(i => d[1][i]).join(" · "))}</span></li>`; }).join("")}${st.errQ.length > 6 ? `<li class="muted">${bt("more", { n: st.errQ.length - 6 })}</li>` : ""}</ul></details>` : ""}
+      <div class="bil-act">${st.e ? `<a class="btn sm bad" href="#/qcm/err/${c.id}">${bt("redo")} (${st.e})</a>` : ""}<a class="btn sm primary" href="#/qcm/ch/${c.id}">${bt("chQcm")}</a><a class="btn sm" href="#/cours/${c.id}">${t("cours")}</a>${st.openRev ? `<a class="btn sm" href="#/questions/${c.id}">${bt("openRev")} (${st.openRev})</a>` : ""}</div>
+    </article>`).join("")}</section>
+  <h2 class="sec-h">${bt("exams")}</h2>${histHTML()}
   <h2 class="sec-h">${t("backup")}</h2>
   <section class="panel backup">
     <div><b>${t("export")}</b><p class="muted">${t("exportD")}</p><button class="btn" data-exp>${t("export")}</button></div>
@@ -745,6 +871,12 @@ function viewProg() {
   $("[data-exp]").onclick = async () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({}, S, { cur: null }))))); try { await navigator.clipboard.writeText(code); toast(t("copied")); } catch (e) { const ta = $("[data-imp]"); ta.value = code; ta.select(); toast(t("copied")); } };
   $("[data-doimp]").onclick = () => { try { const o = JSON.parse(decodeURIComponent(escape(atob($("[data-imp]").value.trim())))); if (!o || typeof o !== "object" || !o.q) throw 0; S = Object.assign(DEF(), o); saveNow(); toast(t("imported")); applyTheme(); rerender(); } catch (e) { toast(t("badImport")); } };
   $("[data-reset]").onclick = e => { const b = e.currentTarget; if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = t("resetC"); return; } const keep = { lang: S.lang, theme: S.theme }; S = Object.assign(DEF(), keep); saveNow(); toast(t("resetDone")); rerender(); };
+}
+function homeBilan() {
+  const rows = CH.map(c => ({ c, st: chBilan(c) })).filter(r => r.st.lv <= 2).sort((a, b) => a.st.prio - b.st.prio || a.st.acc - b.st.acc).slice(0, 3);
+  if (!rows.length) return "";
+  return `<section class="panel home-bil"><div class="hb-h"><h3>${bt("bT")}</h3><a class="btn sm" href="#/progres">${t("progres")} →</a></div>
+  <ul>${rows.map(({ c, st }) => `<li style="--cc:${c.col};--lv:${LV_COL[st.lv]}"><span class="ch-num sm">${c.n.padStart(2, "0")}</span><span><b>${esc(L(c).t)}</b><small>${bt("ad" + st.lv, { a: st.acc, r: st.nq - st.seen })}</small></span><span class="lvl">${bt("lv" + st.lv)}</span></li>`).join("")}</ul></section>`;
 }
 
 /* ============ boot ============ */
